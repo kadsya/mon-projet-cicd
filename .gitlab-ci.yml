@@ -1,0 +1,39 @@
+stages:
+  - test
+  - build
+  - security
+  - deploy
+
+variables:
+  IMAGE_NAME: node-app-cicd:$CI_COMMIT_SHORT_SHA
+
+run_tests:
+  stage: test
+  image: node:18-alpine
+  script:
+    - npm install
+    - npm test
+
+build_image:
+  stage: build
+  image: docker:24.0
+  services:
+    - docker:24.0-dind
+  script:
+    - docker build -t $IMAGE_NAME .
+
+docker_security_scan:
+  stage: security
+  image: 
+    name: aquasec/trivy:latest
+    entrypoint: [""]
+  script:
+    - docker build -t $IMAGE_NAME .
+    - trivy image --severity CRITICAL,HIGH $IMAGE_NAME
+
+deploy_staging:
+  stage: deploy
+  script:
+    - echo "Déploiement de l'application Node.js en cours..."
+  only:
+    - main
